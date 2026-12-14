@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Rummy Score</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --felt: #17573a;
+        --felt-deep: #0e3d28;
+        --pad: #fffdf2;
+        --pad-soft: #f4efdb;
+        --ink: #1d2620;
+        --ink-soft: #5a665e;
+        --line: #ddd5ba;
+        --red: #b3261e;
+        --gold: #d9a441;
+        --gold-ink: #3a2a08;
+        --green-btn: #1c6b47;
+        --bar-track: #e3dcc4;
+        --bar-fill: #2e8b5e;
+        --bar-warn: #d98a1f;
+        --bar-danger: #b3261e;
+        --input-bg: #ffffff;
+        --shadow: 0 10px 28px rgba(4, 26, 16, 0.35);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --felt: #0c3524;
+          --felt-deep: #06231a;
+          --pad: #1e2b23;
+          --pad-soft: #26362c;
+          --ink: #f0ecd9;
+          --ink-soft: #a9b4a6;
+          --line: #3a4a3e;
+          --red: #e0655c;
+          --gold: #d9a441;
+          --gold-ink: #2b1f05;
+          --green-btn: #2e8b5e;
+          --bar-track: #33463a;
+          --bar-fill: #4cb383;
+          --bar-warn: #e0a04a;
+          --bar-danger: #e0655c;
+          --input-bg: #141f18;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--felt-deep); }
+      body {
+        min-height: 100dvh;
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: radial-gradient(120% 90% at 50% 0%, var(--felt) 0%, var(--felt-deep) 78%);
+        background-attachment: fixed;
+        color: var(--ink);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-tap-highlight-color: transparent;
+      }
+      main {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 20px 16px 36px;
+      }
+      button, summary, input { min-height: 2.75rem; font: inherit; }
+      button { cursor: pointer; }
+      button:disabled { cursor: default; opacity: 0.45; }
+
+      /* ---------- heading ---------- */
+      .head { text-align: center; color: #f6f1dc; padding: 6px 0 18px; }
+      .suits { font-size: 1.05rem; letter-spacing: 0.55em; margin: 0 0 6px; text-indent: 0.55em; }
+      .suits .r { color: #f0a49e; }
+      .head h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(1.9rem, 7vw, 2.6rem);
+        font-weight: 700;
+        margin: 0;
+        line-height: 1.12;
+      }
+      .head p { margin: 7px 0 0; font-size: 1.05rem; color: #d8e4d2; }
+      .head p strong { color: var(--gold); }
+      .target-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .target-box {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(255, 253, 242, 0.12);
+        border: 1.5px solid rgba(246, 241, 220, 0.4);
+        border-radius: 14px;
+        padding: 7px 7px 7px 16px;
+      }
+      .target-box label { color: #f6f1dc; font-weight: 700; font-size: 1.05rem; }
+      .target-box input {
+        width: 6rem;
+        font-size: 1.35rem;
+        font-weight: 800;
+        text-align: center;
+        padding: 7px 4px;
+        border: 2px solid transparent;
+        border-radius: 10px;
+        background: var(--pad);
+        color: var(--ink);
+      }
+      .target-box input:focus { outline: 3px solid var(--gold); outline-offset: 1px; }
+      .chip {
+        background: transparent;
+        color: #f6f1dc;
+        border: 2px solid rgba(246, 241, 220, 0.5);
+        border-radius: 99px;
+        padding: 8px 18px;
+        font-size: 1.02rem;
+        font-weight: 700;
+      }
+      .chip.active { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+      .target-error { color: #f6b8b2; font-weight: 700; margin: 10px 0 0; }
+
+      /* ---------- cards ---------- */
+      .card {
+        background: var(--pad);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+      .card h2 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.3rem;
+        margin: 0 0 12px;
+      }
+
+      /* ---------- standings ---------- */
+      .standings {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .player-card {
+        background: var(--pad);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 14px 16px 16px;
+        position: relative;
+      }
+      .player-card .rank {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--ink-soft);
+        letter-spacing: 0.04em;
+      }
+      .player-card .pname {
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin: 2px 0 0;
+        overflow-wrap: anywhere;
+      }
+      .player-card .total {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 2.9rem;
+        font-weight: 700;
+        line-height: 1.05;
+        margin: 4px 0 2px;
+      }
+      .player-card .of { font-size: 0.92rem; color: var(--ink-soft); margin: 0 0 10px; }
+      .bar {
+        height: 9px;
+        border-radius: 99px;
+        background: var(--bar-track);
+        overflow: hidden;
+      }
+      .bar > div {
+        height: 100%;
+        border-radius: 99px;
+        background: var(--bar-fill);
+        transition: width 0.45s ease;
+      }
+      .bar > div.reached { background: var(--gold); }
+      .wins {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 12px;
+        padding: 7px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--pad-soft);
+        font-size: 1rem;
+        font-weight: 600;
+      }
+      .wins strong {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.35rem;
+        line-height: 1;
+      }
+      .badge {
+        display: inline-block;
+        margin-top: 11px;
+        padding: 4px 11px;
+        border-radius: 99px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        background: var(--gold);
+        color: var(--gold-ink);
+      }
+      .badge.out { background: var(--red); color: #fff; }
+      @media (prefers-color-scheme: dark) { .badge.out { color: #2b0d0b; } }
+
+      /* ---------- game-over banner ---------- */
+      .banner {
+        background: var(--gold);
+        color: var(--gold-ink);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 20px 18px;
+        margin-bottom: 16px;
+        text-align: center;
+      }
+      .banner .over {
+        font-size: 0.95rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin: 0;
+      }
+      .banner .winner {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(1.7rem, 6.5vw, 2.3rem);
+        font-weight: 700;
+        margin: 6px 0 4px;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+      }
+      .banner .detail { margin: 0 0 14px; font-size: 1.05rem; }
+      .banner button {
+        background: var(--felt-deep);
+        color: #f6f1dc;
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 26px;
+        font-size: 1.12rem;
+        font-weight: 700;
+        min-height: 3.25rem;
+      }
+
+      /* ---------- add a hand ---------- */
+      .score-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+        gap: 12px;
+      }
+      .score-field label {
+        display: block;
+        font-weight: 700;
+        font-size: 1.05rem;
+        margin-bottom: 6px;
+        overflow-wrap: anywhere;
+      }
+      .score-field input {
+        width: 100%;
+        font-size: 1.45rem;
+        font-weight: 700;
+        text-align: center;
+        padding: 10px 6px;
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        background: var(--input-bg);
+        color: var(--ink);
+      }
+      .score-field input:focus { outline: 3px solid var(--gold); outline-offset: 1px; border-color: var(--gold); }
+      .hint { color: var(--ink-soft); font-size: 0.95rem; margin: 10px 0 0; }
+      .error { color: var(--red); font-weight: 700; font-size: 1rem; margin: 10px 0 0; min-height: 1.2em; }
+      .add-row { display: flex; gap: 10px; margin-top: 14px; }
+      .primary {
+        flex: 1;
+        background: var(--green-btn);
+        color: #fff;
+        border: 0;
+        border-radius: 12px;
+        padding: 14px 18px;
+        font-size: 1.2rem;
+        font-weight: 800;
+        min-height: 3.5rem;
+      }
+      .ghost {
+        background: transparent;
+        color: var(--ink);
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 18px;
+        font-size: 1.05rem;
+        font-weight: 700;
+        min-height: 3.5rem;
+      }
+
+      /* ---------- hand record ---------- */
+      .record-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .record-head h2 { margin: 0; }
+      .undo-btn {
+        background: var(--pad-soft);
+        color: var(--ink);
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 16px;
+        font-weight: 700;
+        font-size: 1rem;
+      }
+      .table { margin-top: 12px; }
+      .trow {
+        display: grid;
+        grid-template-columns: var(--cols);
+        align-items: center;
+        gap: 4px;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .trow.header {
+        font-weight: 800;
+        font-size: 0.98rem;
+        border-bottom: 2px solid var(--ink-soft);
+        padding-bottom: 9px;
+      }
+      .trow .cell { text-align: center; font-size: 1.12rem; overflow-wrap: anywhere; }
+      .trow .hand-no { color: var(--ink-soft); font-weight: 700; font-size: 1rem; text-align: left; }
+      .trow.editing { background: var(--pad-soft); border-radius: 8px; }
+      .trow.totals {
+        border-bottom: 0;
+        border-top: 3px double var(--ink-soft);
+        margin-top: 3px;
+        padding-top: 10px;
+        font-weight: 800;
+      }
+      .trow.totals .cell { font-size: 1.25rem; }
+      .del-btn {
+        background: transparent;
+        border: 0;
+        color: var(--red);
+        font-size: 1.15rem;
+        font-weight: 700;
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        border-radius: 10px;
+        padding: 0;
+      }
+      .empty { color: var(--ink-soft); font-size: 1.05rem; margin: 4px 0 2px; }
+
+      /* ---------- players setup ---------- */
+      details.card { padding: 6px 18px 14px; }
+      details summary {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.3rem;
+        font-weight: 700;
+        padding: 12px 0 6px;
+        cursor: pointer;
+        list-style-position: inside;
+      }
+      .setup-row { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+      .setup-row input {
+        flex: 1;
+        min-width: 0;
+        font-size: 1.15rem;
+        font-weight: 600;
+        padding: 10px 14px;
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        background: var(--input-bg);
+        color: var(--ink);
+      }
+      .setup-row input:focus { outline: 3px solid var(--gold); outline-offset: 1px; border-color: var(--gold); }
+      .remove-btn {
+        background: transparent;
+        border: 2px solid var(--line);
+        color: var(--red);
+        border-radius: 12px;
+        min-width: 3rem;
+        font-size: 1.15rem;
+        font-weight: 700;
+        padding: 0;
+      }
+      .setup-actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .add-player-btn {
+        background: var(--pad-soft);
+        color: var(--ink);
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 20px;
+        font-size: 1.05rem;
+        font-weight: 700;
+      }
+      .setup-note { color: var(--ink-soft); font-size: 0.95rem; margin: 10px 0 0; }
+
+      /* ---------- footer ---------- */
+      .foot { text-align: center; margin-top: 4px; }
+      .foot-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+      }
+      .reset-wins-btn {
+        background: transparent;
+        color: #f6f1dc;
+        border: 2px solid rgba(246, 241, 220, 0.55);
+        border-radius: 12px;
+        padding: 12px 22px;
+        font-size: 1.02rem;
+        font-weight: 700;
+        min-height: 3.25rem;
+      }
+      .reset-wins-btn.confirm { background: var(--red); border-color: var(--red); color: #fff; }
+      .new-game-btn {
+        background: transparent;
+        color: #f6f1dc;
+        border: 2px solid rgba(246, 241, 220, 0.55);
+        border-radius: 12px;
+        padding: 12px 26px;
+        font-size: 1.08rem;
+        font-weight: 700;
+        min-height: 3.25rem;
+      }
+      .new-game-btn.confirm { background: var(--red); border-color: var(--red); color: #fff; }
+      .foot-note { color: #c9d8c4; font-size: 0.92rem; margin: 14px 0 0; }
+
+      @media (max-width: 430px) {
+        main { padding: 16px 12px 32px; }
+        .card { padding: 16px 14px; }
+        details.card { padding: 4px 14px 12px; }
+        .standings { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+        .player-card .total { font-size: 2.5rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bar > div { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="head">
+        <p class="suits" aria-hidden="true">♠ <span class="r">♥</span> <span class="r">♦</span> ♣</p>
+        <h1>Highest score wins</h1>
+        <p>The game ends when someone reaches <strong id="target-display">500</strong>.</p>
+        <div class="target-row">
+          <div class="target-box">
+            <label for="target-input">Game ends at</label>
+            <input id="target-input" type="text" inputmode="numeric" pattern="[0-9]*" value="500" autocomplete="off" />
+          </div>
+          <button type="button" class="chip" data-target="200">200</button>
+          <button type="button" class="chip" data-target="300">300</button>
+          <button type="button" class="chip" data-target="500">500</button>
+        </div>
+        <p class="target-error" id="target-error" aria-live="polite" hidden></p>
+      </div>
+
+      <section class="standings" id="standings" aria-label="Standings"></section>
+
+      <div class="banner" id="banner" hidden aria-live="polite">
+        <p class="over">Game over</p>
+        <p class="winner" id="banner-winner"></p>
+        <p class="detail" id="banner-detail"></p>
+        <button type="button" id="banner-new-game">Start a new game</button>
+      </div>
+
+      <section class="card" aria-label="Add a hand">
+        <h2 id="add-title">Add a hand</h2>
+        <div class="score-grid" id="score-grid"></div>
+        <p class="hint">Points each player scored that hand. Leave a box blank for 0.</p>
+        <p class="error" id="error" aria-live="polite"></p>
+        <div class="add-row">
+          <button type="button" class="primary" id="add-btn">Add hand</button>
+          <button type="button" class="ghost" id="cancel-edit" hidden>Cancel</button>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Hand record">
+        <div class="record-head">
+          <h2>Hand record</h2>
+          <button type="button" class="undo-btn" id="undo-btn" hidden>Undo last hand</button>
+        </div>
+        <div id="record"></div>
+      </section>
+
+      <details class="card" id="players-details" open>
+        <summary>Players</summary>
+        <div id="setup-rows"></div>
+        <div class="setup-actions">
+          <button type="button" class="add-player-btn" id="add-player-btn">+ Add a player</button>
+        </div>
+        <p class="setup-note" id="setup-note"></p>
+      </details>
+
+      <div class="foot">
+        <div class="foot-buttons">
+          <button type="button" class="new-game-btn" id="new-game-btn" hidden>New game</button>
+          <button type="button" class="reset-wins-btn" id="reset-wins-btn" hidden>Reset games won</button>
+        </div>
+        <p class="foot-note">Scores and games won save automatically on this phone.</p>
+      </div>
+    </main>
+
+    <script>
+      var TARGET = 500;
+      var MAX_PLAYERS = 6;
+      var MIN_PLAYERS = 2;
+      var STORAGE_KEY = "rummyScore.v1";
+
+      var nextId = 3;
+      var players = [
+        { id: 1, name: "Player 1", wins: 0 },
+        { id: 2, name: "Player 2", wins: 0 }
+      ];
+      var hands = []; // each hand: array of scores, one per player
+      // Player ids who have already been given +1 games won for the
+      // current finished game, so a win is never counted twice (for
+      // example when the page is closed and reopened after game over).
+      var awardedWinIds = [];
+
+      /* ---------- automatic saving (localStorage on this phone) ---------- */
+      function isWholeNumber(n, min, max) {
+        return typeof n === "number" && isFinite(n) && Math.floor(n) === n && n >= min && n <= max;
+      }
+      function loadState() {
+        var raw;
+        try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return; }
+        if (!raw) return;
+        var saved;
+        try { saved = JSON.parse(raw); } catch (e) { return; }
+        // Validate the whole saved game; anything malformed starts fresh.
+        if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
+        if (!isWholeNumber(saved.target, 1, 99999)) return;
+        if (!Array.isArray(saved.players) ||
+            saved.players.length < MIN_PLAYERS ||
+            saved.players.length > MAX_PLAYERS) return;
+        var seenIds = {};
+        for (var i = 0; i < saved.players.length; i++) {
+          var p = saved.players[i];
+          if (!p || typeof p !== "object" ||
+              !isWholeNumber(p.id, 1, 999999) || seenIds[p.id] ||
+              typeof p.name !== "string" || p.name.length > 24) return;
+          seenIds[p.id] = true;
+        }
+        if (!Array.isArray(saved.hands)) return;
+        for (var h = 0; h < saved.hands.length; h++) {
+          var hand = saved.hands[h];
+          if (!Array.isArray(hand) || hand.length !== saved.players.length) return;
+          for (var s = 0; s < hand.length; s++) {
+            if (!isWholeNumber(hand[s], 0, 9999)) return;
+          }
+        }
+        TARGET = saved.target;
+        // Older saves have no wins count; treat a missing or bad one as 0.
+        players = saved.players.map(function (p) {
+          return {
+            id: p.id,
+            name: p.name,
+            wins: isWholeNumber(p.wins, 0, 99999) ? p.wins : 0
+          };
+        });
+        hands = saved.hands.map(function (hand) { return hand.slice(); });
+        awardedWinIds = [];
+        if (Array.isArray(saved.awardedWinIds)) {
+          saved.awardedWinIds.forEach(function (id) {
+            var known = players.some(function (p) { return p.id === id; });
+            if (known && awardedWinIds.indexOf(id) === -1) awardedWinIds.push(id);
+          });
+        }
+        nextId = Math.max.apply(null, players.map(function (p) { return p.id; })) + 1;
+      }
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            target: TARGET,
+            players: players,
+            hands: hands,
+            awardedWinIds: awardedWinIds
+          }));
+        } catch (e) { /* saving unavailable; the game still works while open */ }
+      }
+      loadState();
+      var editingIndex = null;
+      var confirmTimer = null;
+      var confirmingNewGame = false;
+      var resetWinsTimer = null;
+      var confirmingResetWins = false;
+
+      var standingsEl = document.getElementById("standings");
+      var bannerEl = document.getElementById("banner");
+      var bannerWinnerEl = document.getElementById("banner-winner");
+      var bannerDetailEl = document.getElementById("banner-detail");
+      var addTitleEl = document.getElementById("add-title");
+      var scoreGridEl = document.getElementById("score-grid");
+      var errorEl = document.getElementById("error");
+      var addBtn = document.getElementById("add-btn");
+      var cancelEditBtn = document.getElementById("cancel-edit");
+      var recordEl = document.getElementById("record");
+      var undoBtn = document.getElementById("undo-btn");
+      var detailsEl = document.getElementById("players-details");
+      var setupRowsEl = document.getElementById("setup-rows");
+      var addPlayerBtn = document.getElementById("add-player-btn");
+      var setupNoteEl = document.getElementById("setup-note");
+      var newGameBtn = document.getElementById("new-game-btn");
+      var resetWinsBtn = document.getElementById("reset-wins-btn");
+      var targetInput = document.getElementById("target-input");
+      var targetDisplayEl = document.getElementById("target-display");
+      var targetErrorEl = document.getElementById("target-error");
+      var targetChips = document.querySelectorAll(".chip[data-target]");
+
+      function displayName(i) {
+        var n = (players[i].name || "").trim();
+        return n || "Player " + (i + 1);
+      }
+      function totals() {
+        var t = players.map(function () { return 0; });
+        hands.forEach(function (hand) {
+          hand.forEach(function (s, i) { t[i] += s; });
+        });
+        return t;
+      }
+      function isOver(t) {
+        return t.some(function (x) { return x >= TARGET; });
+      }
+      // Keep the games-won tally in step with the current game: when the
+      // game is over, each player tied for the highest score holds +1 for
+      // this game; if the game stops being over (undo, a fixed hand, or
+      // raising the target) or the winner changes, the +1 moves with it
+      // instead of being counted again.
+      function syncGamesWon() {
+        var t = totals();
+        var winnerIds = [];
+        if (isOver(t)) {
+          var highest = Math.max.apply(null, t);
+          winnerIds = players
+            .filter(function (_, i) { return t[i] === highest; })
+            .map(function (p) { return p.id; });
+        }
+        var same = winnerIds.length === awardedWinIds.length &&
+          winnerIds.every(function (id) { return awardedWinIds.indexOf(id) !== -1; });
+        if (same) return;
+        awardedWinIds.forEach(function (id) {
+          players.forEach(function (p) {
+            if (p.id === id) p.wins = Math.max(0, (p.wins || 0) - 1);
+          });
+        });
+        winnerIds.forEach(function (id) {
+          players.forEach(function (p) {
+            if (p.id === id) p.wins = (p.wins || 0) + 1;
+          });
+        });
+        awardedWinIds = winnerIds;
+      }
+      function joinNames(names) {
+        if (names.length === 1) return names[0];
+        return names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+      }
+      function esc(s) {
+        return s.replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+
+      /* ---------- standings + banner ---------- */
+      function renderStandings() {
+        var t = totals();
+        var over = isOver(t);
+        var highest = Math.max.apply(null, t);
+        var order = players.map(function (_, i) { return i; })
+          .sort(function (a, b) { return t[b] - t[a] || a - b; });
+
+        standingsEl.innerHTML = order.map(function (i) {
+          var rank = 1 + t.filter(function (x) { return x > t[i]; }).length;
+          var pct = Math.min(100, Math.round((t[i] / TARGET) * 100));
+          var barClass = t[i] >= TARGET ? "reached" : "";
+          var badge = "";
+          if (over && t[i] === highest) badge = '<span class="badge">Winner</span>';
+          else if (t[i] >= TARGET) badge = '<span class="badge">Reached ' + TARGET + '</span>';
+          else if (!over && hands.length && highest > 0 && t[i] === highest) badge = '<span class="badge">Leading</span>';
+          return '<div class="player-card">' +
+            '<div class="rank">' + rank + (rank === 1 ? "st" : rank === 2 ? "nd" : rank === 3 ? "rd" : "th") + ' place</div>' +
+            '<div class="pname">' + esc(displayName(i)) + '</div>' +
+            '<div class="total">' + t[i] + '</div>' +
+            '<p class="of">of ' + TARGET + '</p>' +
+            '<div class="bar" aria-hidden="true"><div class="' + barClass + '" style="width:' + pct + '%"></div></div>' +
+            '<div class="wins"><span>Games won</span><strong>' + (players[i].wins || 0) + '</strong></div>' +
+            badge +
+            '</div>';
+        }).join("");
+
+        if (over) {
+          var winners = players.map(function (_, i) { return i; })
+            .filter(function (i) { return t[i] === highest; })
+            .map(displayName);
+          var reached = players.map(function (_, i) { return i; })
+            .filter(function (i) { return t[i] >= TARGET; })
+            .map(function (i) { return displayName(i) + " (" + t[i] + ")"; });
+          bannerWinnerEl.textContent = winners.length === 1
+            ? winners[0] + " wins with " + highest + "!"
+            : joinNames(winners) + " tie at " + highest + "!";
+          bannerDetailEl.textContent = joinNames(reached) + " reached " + TARGET + ", so the game ends. Highest score takes it. Games won: " + joinNames(winners) + " +1.";
+          bannerEl.hidden = false;
+        } else {
+          bannerEl.hidden = true;
+        }
+        return { t: t, over: over };
+      }
+
+      /* ---------- score inputs (built only when the player list changes) ---------- */
+      function buildScoreInputs() {
+        scoreGridEl.innerHTML = "";
+        players.forEach(function (p, i) {
+          var wrap = document.createElement("div");
+          wrap.className = "score-field";
+          var label = document.createElement("label");
+          label.htmlFor = "score-" + p.id;
+          label.setAttribute("data-name-for", p.id);
+          label.textContent = displayName(i);
+          var input = document.createElement("input");
+          input.id = "score-" + p.id;
+          input.type = "text";
+          input.inputMode = "numeric";
+          input.pattern = "[0-9]*";
+          input.autocomplete = "off";
+          input.placeholder = "0";
+          input.setAttribute("aria-label", "Score for " + displayName(i));
+          input.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") { e.preventDefault(); submitHand(); }
+          });
+          wrap.appendChild(label);
+          wrap.appendChild(input);
+          scoreGridEl.appendChild(wrap);
+        });
+      }
+      function scoreInputs() {
+        return players.map(function (p) { return document.getElementById("score-" + p.id); });
+      }
+      function clearScoreInputs() {
+        scoreInputs().forEach(function (el) { if (el) el.value = ""; });
+      }
+
+      /* ---------- hand record ---------- */
+      function renderRecord() {
+        undoBtn.hidden = hands.length === 0;
+        if (!hands.length) {
+          recordEl.innerHTML = '<p class="empty">No hands yet. Enter the first hand above.</p>';
+          return;
+        }
+        var cols = "3.4rem repeat(" + players.length + ", minmax(0, 1fr)) 2.9rem";
+        var t = totals();
+        var html = '<div class="table" style="--cols:' + cols + '">';
+        html += '<div class="trow header"><div class="hand-no">Hand</div>' +
+          players.map(function (_, i) { return '<div class="cell">' + esc(displayName(i)) + '</div>'; }).join("") +
+          '<div></div></div>';
+        hands.forEach(function (hand, h) {
+          html += '<div class="trow' + (editingIndex === h ? " editing" : "") + '">' +
+            '<div class="hand-no">' + (h + 1) + '</div>' +
+            hand.map(function (s) { return '<div class="cell">' + s + '</div>'; }).join("") +
+            '<button type="button" class="del-btn" data-delete="' + h + '" aria-label="Delete hand ' + (h + 1) + '">✕</button>' +
+            '</div>';
+        });
+        html += '<div class="trow totals"><div class="hand-no">Total</div>' +
+          t.map(function (x) { return '<div class="cell">' + x + '</div>'; }).join("") +
+          '<div></div></div>';
+        html += "</div>";
+        html += '<p class="hint">Tap a hand to fix its scores. ✕ removes it.</p>';
+        recordEl.innerHTML = html;
+
+        recordEl.querySelectorAll("[data-delete]").forEach(function (btn) {
+          btn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            deleteHand(parseInt(btn.getAttribute("data-delete"), 10));
+          });
+        });
+        recordEl.querySelectorAll(".trow:not(.header):not(.totals)").forEach(function (row, h) {
+          row.addEventListener("click", function () { startEdit(h); });
+        });
+      }
+
+      /* ---------- players setup ---------- */
+      function buildSetup() {
+        setupRowsEl.innerHTML = "";
+        players.forEach(function (p, i) {
+          var row = document.createElement("div");
+          row.className = "setup-row";
+          var input = document.createElement("input");
+          input.type = "text";
+          input.value = p.name;
+          input.maxLength = 24;
+          input.autocomplete = "off";
+          input.setAttribute("aria-label", "Name for player " + (i + 1));
+          input.placeholder = "Player " + (i + 1);
+          input.addEventListener("input", function () {
+            p.name = input.value;
+            saveState();
+            var label = scoreGridEl.querySelector('[data-name-for="' + p.id + '"]');
+            if (label) label.textContent = displayName(i);
+            var scoreInput = document.getElementById("score-" + p.id);
+            if (scoreInput) scoreInput.setAttribute("aria-label", "Score for " + displayName(i));
+            renderStandings();
+            renderRecord();
+          });
+          var remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "remove-btn";
+          remove.textContent = "✕";
+          remove.setAttribute("aria-label", "Remove " + displayName(i));
+          remove.disabled = hands.length > 0 || players.length <= MIN_PLAYERS;
+          remove.addEventListener("click", function () {
+            players.splice(i, 1);
+            buildSetup();
+            buildScoreInputs();
+            refresh();
+          });
+          row.appendChild(input);
+          row.appendChild(remove);
+          setupRowsEl.appendChild(row);
+        });
+        addPlayerBtn.disabled = hands.length > 0 || players.length >= MAX_PLAYERS;
+        setupNoteEl.textContent = hands.length > 0
+          ? "Names can still be changed. To add or remove a player, start a new game."
+          : "Type each player's name. Up to " + MAX_PLAYERS + " players.";
+      }
+
+      /* ---------- add / edit / delete hands ---------- */
+      function refreshAddPanel(over) {
+        if (editingIndex !== null) {
+          addTitleEl.textContent = "Fix hand " + (editingIndex + 1);
+          addBtn.textContent = "Save hand " + (editingIndex + 1);
+          addBtn.disabled = false;
+          cancelEditBtn.hidden = false;
+        } else if (over) {
+          addTitleEl.textContent = "Add a hand";
+          addBtn.textContent = "Game over";
+          addBtn.disabled = true;
+          cancelEditBtn.hidden = true;
+        } else {
+          addTitleEl.textContent = "Add hand " + (hands.length + 1);
+          addBtn.textContent = "Add hand";
+          addBtn.disabled = false;
+          cancelEditBtn.hidden = true;
+        }
+        scoreInputs().forEach(function (el) { if (el) el.disabled = over && editingIndex === null; });
+        newGameBtn.hidden = hands.length === 0;
+        resetWinsBtn.hidden = !players.some(function (p) { return (p.wins || 0) > 0; });
+      }
+
+      function refresh() {
+        // Every change to players, hands, or the target passes through here
+        // (name typing saves in its own handler). Saving never rebuilds any
+        // input, so digits being typed stay in the order typed.
+        syncGamesWon();
+        saveState();
+        var state = renderStandings();
+        renderRecord();
+        refreshAddPanel(state.over);
+        // Player add/remove lock once scoring starts; rebuild setup only for
+        // its disabled states, without touching a name being typed.
+        var locked = hands.length > 0;
+        addPlayerBtn.disabled = locked || players.length >= MAX_PLAYERS;
+        setupRowsEl.querySelectorAll(".remove-btn").forEach(function (btn) {
+          btn.disabled = locked || players.length <= MIN_PLAYERS;
+        });
+        setupNoteEl.textContent = locked
+          ? "Names can still be changed. To add or remove a player, start a new game."
+          : "Type each player's name. Up to " + MAX_PLAYERS + " players.";
+      }
+
+      function submitHand() {
+        var values = [];
+        var anyFilled = false;
+        var inputs = scoreInputs();
+        for (var i = 0; i < inputs.length; i++) {
+          var raw = inputs[i].value.trim();
+          if (raw === "") { values.push(0); continue; }
+          anyFilled = true;
+          if (!/^\d+$/.test(raw)) {
+            errorEl.textContent = displayName(i) + "'s score needs to be a whole number, 0 or more.";
+            inputs[i].focus();
+            return;
+          }
+          var n = parseInt(raw, 10);
+          if (n > 9999) {
+            errorEl.textContent = displayName(i) + "'s score looks too big — check it and try again.";
+            inputs[i].focus();
+            return;
+          }
+          values.push(n);
+        }
+        if (!anyFilled) {
+          errorEl.textContent = "Enter at least one score. Blank boxes count as 0.";
+          if (inputs[0]) inputs[0].focus();
+          return;
+        }
+        errorEl.textContent = "";
+        var wasFirstHand = hands.length === 0 && editingIndex === null;
+        if (editingIndex !== null) {
+          hands[editingIndex] = values;
+          editingIndex = null;
+        } else {
+          hands.push(values);
+        }
+        clearScoreInputs();
+        resetNewGameConfirm();
+        if (wasFirstHand) detailsEl.open = false;
+        refresh();
+        if (!bannerEl.hidden) {
+          bannerEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+
+      function startEdit(h) {
+        editingIndex = h;
+        errorEl.textContent = "";
+        scoreInputs().forEach(function (el, i) { if (el) el.value = hands[h][i]; });
+        refresh();
+        addTitleEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      function cancelEdit() {
+        editingIndex = null;
+        errorEl.textContent = "";
+        clearScoreInputs();
+        refresh();
+      }
+      function deleteHand(h) {
+        hands.splice(h, 1);
+        if (editingIndex === h) { editingIndex = null; clearScoreInputs(); }
+        else if (editingIndex !== null && editingIndex > h) editingIndex--;
+        errorEl.textContent = "";
+        resetNewGameConfirm();
+        refresh();
+      }
+
+      /* ---------- new game ---------- */
+      function resetNewGameConfirm() {
+        confirmingNewGame = false;
+        if (confirmTimer) { clearTimeout(confirmTimer); confirmTimer = null; }
+        newGameBtn.textContent = "New game";
+        newGameBtn.classList.remove("confirm");
+      }
+      function startNewGame() {
+        hands = [];
+        editingIndex = null;
+        // The finished game's win stays in the tally; clearing the award
+        // record here stops syncGamesWon from taking it back now that
+        // the scores are cleared. Names, target, and games won all keep.
+        awardedWinIds = [];
+        errorEl.textContent = "";
+        clearScoreInputs();
+        resetNewGameConfirm();
+        resetResetWinsConfirm();
+        detailsEl.open = true;
+        refresh();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      /* ---------- reset games won ---------- */
+      function resetResetWinsConfirm() {
+        confirmingResetWins = false;
+        if (resetWinsTimer) { clearTimeout(resetWinsTimer); resetWinsTimer = null; }
+        resetWinsBtn.textContent = "Reset games won";
+        resetWinsBtn.classList.remove("confirm");
+      }
+      resetWinsBtn.addEventListener("click", function () {
+        if (!confirmingResetWins) {
+          confirmingResetWins = true;
+          resetWinsBtn.textContent = "Tap again to set games won to 0";
+          resetWinsBtn.classList.add("confirm");
+          resetWinsTimer = setTimeout(resetResetWinsConfirm, 4000);
+          return;
+        }
+        players.forEach(function (p) { p.wins = 0; });
+        resetResetWinsConfirm();
+        // awardedWinIds is left as is, so resetting right after a game
+        // ends does not hand the win straight back; the next finished
+        // game counts fresh from 0.
+        refresh();
+      });
+
+      addBtn.addEventListener("click", submitHand);
+      cancelEditBtn.addEventListener("click", cancelEdit);
+      undoBtn.addEventListener("click", function () {
+        if (hands.length) deleteHand(hands.length - 1);
+      });
+      addPlayerBtn.addEventListener("click", function () {
+        if (players.length >= MAX_PLAYERS || hands.length) return;
+        players.push({ id: nextId++, name: "Player " + (players.length + 1), wins: 0 });
+        buildSetup();
+        buildScoreInputs();
+        refresh();
+        var inputs = setupRowsEl.querySelectorAll("input");
+        var last = inputs[inputs.length - 1];
+        if (last) { last.focus(); last.select(); }
+      });
+      newGameBtn.addEventListener("click", function () {
+        if (!confirmingNewGame) {
+          confirmingNewGame = true;
+          newGameBtn.textContent = "Tap again to clear all scores";
+          newGameBtn.classList.add("confirm");
+          confirmTimer = setTimeout(resetNewGameConfirm, 4000);
+          return;
+        }
+        startNewGame();
+      });
+      document.getElementById("banner-new-game").addEventListener("click", startNewGame);
+
+      /* ---------- game-end target ---------- */
+      function syncTargetUI() {
+        targetDisplayEl.textContent = TARGET;
+        if (document.activeElement !== targetInput) targetInput.value = TARGET;
+        targetChips.forEach(function (chip) {
+          chip.classList.toggle("active", parseInt(chip.getAttribute("data-target"), 10) === TARGET);
+        });
+      }
+      function setTarget(n) {
+        TARGET = n;
+        targetErrorEl.hidden = true;
+        targetErrorEl.textContent = "";
+        targetInput.value = TARGET;
+        syncTargetUI();
+        refresh();
+        if (!bannerEl.hidden) {
+          bannerEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+      targetInput.addEventListener("change", function () {
+        var raw = targetInput.value.trim();
+        if (!/^\d+$/.test(raw) || parseInt(raw, 10) < 1 || parseInt(raw, 10) > 99999) {
+          targetErrorEl.textContent = "The target needs to be a whole number, 1 or more. It is still " + TARGET + ".";
+          targetErrorEl.hidden = false;
+          targetInput.value = TARGET;
+          return;
+        }
+        setTarget(parseInt(raw, 10));
+      });
+      targetInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); targetInput.blur(); }
+      });
+      targetChips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          setTarget(parseInt(chip.getAttribute("data-target"), 10));
+        });
+      });
+
+      if (hands.length) detailsEl.open = false;
+      buildSetup();
+      buildScoreInputs();
+      refresh();
+      syncTargetUI();
+    </script>
+  </body>
+</html>
